@@ -37,7 +37,7 @@ hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker
     -- In other cases, return nothing -> old system decides
 end)
 
-hook.Add("TTT2UpdateBaserole", "TrackOldTraitors", function(ply, oldRole, newRole)
+hook.Add("TTT2UpdateBaserole", "DualVoice_TrackOldTraitors", function(ply, oldRole, newRole)
     if oldRole == ROLE_TRAITOR then
         ply.was_traitor_before = true
         ply:SetNWBool("WasTraitorBefore", true)
@@ -45,7 +45,7 @@ hook.Add("TTT2UpdateBaserole", "TrackOldTraitors", function(ply, oldRole, newRol
     end
 end)
 
-hook.Add("TTT2PreBeginRound", "ResetOldTraitors", function()
+hook.Add("TTT2PreBeginRound", "DualVoice_ResetOldTraitors", function()
     for _, ply in ipairs(player.GetAll()) do
         ply.was_traitor_before = false
         ply:SetNWBool("WasTraitorBefore", false)
