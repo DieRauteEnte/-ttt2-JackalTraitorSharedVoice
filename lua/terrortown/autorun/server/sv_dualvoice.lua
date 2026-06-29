@@ -19,15 +19,15 @@ hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker
     local talkerTeam = talker:GetTeam()
 
     -- Make sure that sidekick can talk to old traitor voice chat and new jackal chat
-    if talker:GetSubRole() == ROLE_SIDEKICK and talker.was_traitor_before then
+    if talkerTeam == TEAM_JACKAL and talker.was_traitor_before then
         if listenerTeam == TEAM_TRAITOR or listenerTeam == TEAM_JACKAL then
             print(listener:Nick(), "(traitor or jackal) hears the sidekick (prev. traitor)", talker:Nick())
             return true, false
         end
-    end
+    end   
 
     -- Also make sure that sidekick can hear old traitor chat
-    if listener:GetSubRole() == ROLE_SIDEKICK and listener.was_traitor_before then
+    if listenerTeam == TEAM_JACKAL and listener.was_traitor_before then
         if talkerTeam == TEAM_TRAITOR or talkerTeam == TEAM_JACKAL then
             print(listener:Nick(), "(sidekick, prev. traitor) hears the jackal/traitor", talker:Nick())
             return true, false
