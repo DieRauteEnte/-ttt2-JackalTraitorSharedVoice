@@ -40,6 +40,7 @@ end)
 hook.Add("TTT2UpdateBaserole", "TrackOldTraitors", function(ply, oldRole, newRole)
     if oldRole == ROLE_TRAITOR then
         ply.was_traitor_before = true
+        ply:SetNWBool("WasTraitorBefore", true)
         print(ply:Nick(), "was traitor but switched sides!")
     end
 end)
@@ -47,6 +48,7 @@ end)
 hook.Add("TTT2PreBeginRound", "ResetOldTraitors", function()
     for _, ply in ipairs(player.GetAll()) do
         ply.was_traitor_before = false
+        ply:SetNWBool("WasTraitorBefore", false)
         print(ply:Nick(), "'s old traitor status was reset!")
     end
 end)
