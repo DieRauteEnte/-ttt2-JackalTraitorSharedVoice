@@ -1,12 +1,14 @@
+------------------------------------------------------------------------------
+-- MAIN FIX                                                                 --
+-- For allowing previous teammates to communicate with eachother            --
+------------------------------------------------------------------------------
 hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker, isTeam)
     if not IsValid(listener) or not IsValid(talker) then
-        print("Invalid!")
         return 
     end
 
     -- Use default system, if it is global voice chat
     if not isTeam then
-        print("Not in team chat")
         return
     end
 
@@ -20,22 +22,14 @@ hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker
 
     -- Make sure that sidekick can talk to old traitor voice chat and new jackal chat
     if talkerTeam == TEAM_JACKAL and talker.oldTeam then
-        print("Talker Jack")
         if listenerTeam == talker.oldTeam or listenerTeam == TEAM_JACKAL then
-            print("Talker Jack AND Listen")
-            print(listener:Nick(), "(traitor or jackal) hears the sidekick (prev. traitor)", talker:Nick())
             return true, false
         end
     end   
 
     -- Also make sure that sidekick can hear old traitor chat
     if listenerTeam == TEAM_JACKAL and listener.oldTeam then
-        print("Listen Jack")
-        print(talkerTeam)
-        print(talker.oldTeam)
         if talkerTeam == listener.oldTeam or talkerTeam == TEAM_JACKAL then
-            print("Listen Jack AND talk")
-            print(listener:Nick(), "(sidekick, prev. traitor) hears the jackal/traitor", talker:Nick())
             return true, false
         end
     end
@@ -46,17 +40,19 @@ end)
 hook.Add("TTT2UpdateTeam", "DualVoice_TrackOldTeam", function(ply, oldTeam, newTeam)
     if oldTeam ~= TEAM_INNOCENT then
         ply.oldTeam = oldTeam
-        print(ply:Nick(), "was switched teams!")
     end
 end)
 
 hook.Add("TTT2PreBeginRound", "DualVoice_ResetOldTeam", function()
     for _, ply in ipairs(player.GetAll()) do
         ply.oldTeam = nil
-        print(ply:Nick(), "'s old team status was reset!")
     end
 end)
 
+----------------------------------------------------------------------------------
+-- TEAM VOICE CHAT UI                                                           --
+-- Makes sure that previous teammates see the right team color in voice chat    --
+----------------------------------------------------------------------------------
 local function AddOldVoiceTeamMembers(speaker, recipients)
     local oldTeam = speaker.oldTeam
 
@@ -94,13 +90,19 @@ local function AddOldVoiceTeamMembers(speaker, recipients)
     return recipients
 end
 
-local oldGetTeamMemberFilter = GetTeamMemberFilter
 
+-- Overrides the original `GetTeamMemberFilter` function used for voice mode updates.
+-- This is required because the main function `SendRoleVoiceState` is local and cannot be overridden from outside the module.
+--
+-- This replaces behavior from base TTT2 and may break if upstream changes how voice mode recipients are handled in future versions.
+-- The implementation is intentionally somewhat hacky due to the limitations imposed by the original local function.
+local oldGetTeamMemberFilter = GetTeamMemberFilter
 function GetTeamMemberFilter(ply, aliveOnly)
     local recipients = oldGetTeamMemberFilter(ply, aliveOnly)
 
+    -- We only change how the function works if we called this function from inside sv_voice.lua.
+    -- This is done because even though `GetTeamMemberFilter` is only used in sv_voice.lua, other addons may use this function.
     local info = debug.getinfo(2)
-
     if info and string.find(info.short_src, "sv_voice.lua") then
         return AddOldVoiceTeamMembers(ply, recipients)
     end
