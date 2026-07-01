@@ -20,7 +20,9 @@ hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker
 
     -- Make sure that sidekick can talk to old traitor voice chat and new jackal chat
     if talkerTeam == TEAM_JACKAL and talker.oldTeam then
+        print("Talker Jack")
         if listenerTeam == talker.oldTeam or listenerTeam == TEAM_JACKAL then
+            print("Talker Jack AND Listen")
             print(listener:Nick(), "(traitor or jackal) hears the sidekick (prev. traitor)", talker:Nick())
             return true, false
         end
@@ -28,7 +30,11 @@ hook.Add("TTT2CanHearVoiceChat", "TTT2_DualTeamVoice", function(listener, talker
 
     -- Also make sure that sidekick can hear old traitor chat
     if listenerTeam == TEAM_JACKAL and listener.oldTeam then
-        if talkerTeam == talker.oldTeam or talkerTeam == TEAM_JACKAL then
+        print("Listen Jack")
+        print(talkerTeam)
+        print(talker.oldTeam)
+        if talkerTeam == listener.oldTeam or talkerTeam == TEAM_JACKAL then
+            print("Listen Jack AND talk")
             print(listener:Nick(), "(sidekick, prev. traitor) hears the jackal/traitor", talker:Nick())
             return true, false
         end
@@ -88,28 +94,16 @@ local function AddOldVoiceTeamMembers(speaker, recipients)
     return recipients
 end
 
-function SendRoleVoiceState(speaker)
-    local rf = GetTeamMemberFilter(speaker, true)
-    print("(Old) Sending voice state to", #rf, "players")
-    for _, p in ipairs(rf) do
-        print(" -> ", p:Nick())
+local oldGetTeamMemberFilter = GetTeamMemberFilter
+
+function GetTeamMemberFilter(ply, aliveOnly)
+    local recipients = oldGetTeamMemberFilter(ply, aliveOnly)
+
+    local info = debug.getinfo(2)
+
+    if info and string.find(info.short_src, "sv_voice.lua") then
+        return AddOldVoiceTeamMembers(ply, recipients)
     end
 
-    rf = AddOldVoiceTeamMembers(speaker, rf)
-
-    print("Sending voice state to", #rf, "players")
-    for _, p in ipairs(rf) do
-        print(" -> ", p:Nick())
-    end
-
-    net.Start("TTT_RoleVoiceState")
-    net.WriteUInt(speaker:EntIndex() - 1, 7)
-    net.WriteBit(speaker[speaker:GetTeam() .. "_gvoice"])
-
-    if rf then
-        net.Send(rf)
-    else
-        net.Broadcast()
-    end
+    return recipients
 end
-
